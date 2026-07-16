@@ -72,11 +72,7 @@ except NameError:
     # In python 3, unichr was removed as chr can now do the job
     unichr = chr
 
-try:
-    from shutil import which
-except ImportError:
-    # python2 fallback code
-    from distutils.spawn import find_executable as which
+from shutil import which
 
 if not PY3:
     # ConnectionRefusedError does not exist in python2
