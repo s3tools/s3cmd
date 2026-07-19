@@ -75,8 +75,15 @@ except NameError:
 try:
     from shutil import which
 except ImportError:
-    # python2 fallback code
-    from distutils.spawn import find_executable as which
+    # python2 fallback code - pure Python PATH search
+    import os
+    def which(name):
+        path = os.environ.get('PATH', os.defpath)
+        for p in path.split(os.pathsep):
+            f = os.path.join(p, name)
+            if os.path.isfile(f) and os.access(f, os.X_OK):
+                return f
+        return None
 
 if not PY3:
     # ConnectionRefusedError does not exist in python2
