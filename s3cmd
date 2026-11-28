@@ -1210,7 +1210,7 @@ def cmd_sync_remote2remote(args):
 
     info(u"Found %d source files, %d destination files" % (src_count, dst_count))
 
-    src_list, dst_list, update_list, copy_pairs = compare_filelists(src_list, dst_list, src_remote = True, dst_remote = True)
+    src_list, dst_list, update_list, _ = compare_filelists(src_list, dst_list, src_remote = True, dst_remote = True)
 
     src_count = len(src_list)
     update_count = len(update_list)
@@ -1237,11 +1237,6 @@ def cmd_sync_remote2remote(args):
             output(u"remote copy: '%s' -> '%s'" % (update_list[key]['object_uri_str'], update_list[key]['target_uri']))
         warning(u"Exiting now because of --dry-run")
         return EX_OK
-
-    # if there are copy pairs, we can't do delete_before, on the chance
-    # we need one of the to-be-deleted files as a copy source.
-    if len(copy_pairs) > 0:
-        cfg.delete_after = True
 
     if cfg.delete_removed and orig_src_count == 0 and len(dst_list) and not cfg.force:
         warning(u"delete: cowardly refusing to delete because no source files were found.  Use --force to override.")
@@ -1289,22 +1284,6 @@ def cmd_sync_remote2remote(args):
     total_size_copied = size
 
     status, seq, nb_files, size = _upload(update_list, seq, src_count + update_count)
-    if ret == EX_OK:
-        ret = status
-    total_files_copied += nb_files
-    total_size_copied += size
-
-    n_copied, bytes_saved, failed_copy_files = remote_copy(
-        s3, copy_pairs, destination_base, None, False)
-    total_files_copied += n_copied
-    total_size_copied += bytes_saved
-
-    #process files not copied
-    debug("Process files that were not remotely copied")
-    failed_copy_count = len(failed_copy_files)
-    for key in failed_copy_files:
-        failed_copy_files[key]['target_uri'] = destination_base + key
-    status, seq, nb_files, size = _upload(failed_copy_files, seq, src_count + update_count + failed_copy_count)
     if ret == EX_OK:
         ret = status
     total_files_copied += nb_files
