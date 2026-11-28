@@ -668,6 +668,11 @@ def compare_filelists(src_list, dst_list, src_remote, dst_remote):
                 del(src_list[relative_file])
                 del(dst_list[relative_file])
 
+            elif src_remote and dst_remote:
+                # Copy the actual source object, including its metadata. A
+                # destination object with the same MD5 can have different headers.
+                update_list[relative_file] = src_list.pop(relative_file)
+                del dst_list[relative_file]
             else:
                 # look for matching file in src
                 try:
@@ -692,7 +697,7 @@ def compare_filelists(src_list, dst_list, src_remote, dst_remote):
                     del src_list[relative_file]
                     del dst_list[relative_file]
 
-        else:
+        elif not (src_remote and dst_remote):
             # dst doesn't have this file
             # look for matching file elsewhere in dst
             try:

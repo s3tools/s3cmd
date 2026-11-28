@@ -781,11 +781,17 @@ test_s3cmd("Rename within S3", ['mv', '%s/copy/etc2/Logo.PNG' % pbucket(2), '%s/
     must_find = [ "move: '%s/copy/etc2/Logo.PNG' -> '%s/copy/etc/logo.png'" % (pbucket(2), pbucket(2))])
 
 ## ====== Sync between buckets
+# The renamed destination object has the same body as the source.
+test_s3cmd("Set source metadata for remote sync", ['modify', '--mime-type=application/x-sync-source',
+           '%s/xyz/etc2/Logo.PNG' % pbucket(1)])
 test_s3cmd("Sync remote2remote", ['sync', '%s/xyz/' % pbucket(1), '%s/copy/' % pbucket(2), '--delete-removed', '--exclude', 'non-printables*'],
     must_find = [ "remote copy: '%s/xyz/demo/dir1/file1-1.txt' -> '%s/copy/demo/dir1/file1-1.txt'" % (pbucket(1), pbucket(2)),
-                  "remote copy: 'etc/logo.png' -> 'etc2/Logo.PNG'",
+                  "remote copy: '%s/xyz/etc2/Logo.PNG' -> '%s/copy/etc2/Logo.PNG'" % (pbucket(1), pbucket(2)),
                   "delete: '%s/copy/etc/logo.png'" % pbucket(2) ],
     must_not_find = [ "blah.txt" ])
+
+test_s3cmd("Remote sync preserved source metadata", ['info', '%s/copy/etc2/Logo.PNG' % pbucket(2)],
+           must_find_re = ["MIME type:.*application/x-sync-source"])
 
 ## ====== Exclude directory
 test_s3cmd("Exclude directory", ['put', '-r', 'testsuite/demo/', pbucket(1) + '/xyz/demo/', '--exclude', 'dir1/', '-d'],
