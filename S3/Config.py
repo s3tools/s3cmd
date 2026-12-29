@@ -111,6 +111,17 @@ def is_bool(value):
     return is_bool_true(value) or is_bool_false(value)
 
 
+class RoleConfigError(IOError):
+    """Distinguish role credential lookup failures from config file errors."""
+    def __init__(self, source, cause):
+        IOError.__init__(self, *cause.args)
+        self.source = source
+        # IOError.args omits the filename on Python 3. Keep the original
+        # exception so the diagnostic can include all its details.
+        self.cause = cause
+        self.filename = getattr(cause, 'filename', None)
+
+
 class Config(object):
     _instance = None
     _parsed_files = []
@@ -314,9 +325,9 @@ class Config(object):
         """
         Get credentials from IAM authentication and STS AssumeRole
         """
+        role_arn = os.environ.get('AWS_ROLE_ARN')
         try:
             sts_endpoint = self.sts_endpoint
-            role_arn = os.environ.get('AWS_ROLE_ARN')
             if role_arn:
                 role_session_name = 'role-session-%s' % (int(time.time()))
                 params = {
@@ -424,8 +435,10 @@ class Config(object):
                         raise IOError
                 else:
                     raise IOError
-        except Exception:
-            raise
+        except IOError as e:
+            source = ("AWS STS" if role_arn else
+                      "EC2 instance metadata service (IMDS)")
+            raise RoleConfigError(source, e)
 
     def role_refresh(self):
         if self._access_token_refresh:

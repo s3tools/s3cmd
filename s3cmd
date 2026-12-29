@@ -3375,6 +3375,14 @@ def main():
     except IOError as e:
         if options.run_configure:
             cfg = Config()
+        elif isinstance(e, RoleConfigError):
+            message = u"Unable to obtain AWS credentials from %s" % e.source
+            detail = unicode(e.cause)
+            if detail:
+                message += u": " + detail
+            error(message)
+            error(u"Provide credentials using a config file, environment variables, or an IAM role.")
+            sys.exit(EX_CONFIG)
         else:
             error(u"%s: %s"  % (options.config, e.strerror))
             error(u"Configuration file not available.")
@@ -3662,7 +3670,7 @@ if __name__ == '__main__':
         from S3.Exceptions import *
         from S3 import PkgInfo
         from S3.S3 import S3
-        from S3.Config import Config
+        from S3.Config import Config, RoleConfigError
         from S3.SortedDict import SortedDict
         from S3.FileDict import FileDict
         from S3.S3Uri import S3Uri
