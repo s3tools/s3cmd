@@ -736,7 +736,7 @@ def cmd_object_get(args):
                 gpg_decrypt(destination, response["headers"]["x-amz-meta-s3tools-gpgenc"])
                 response["size"] = os.stat(destination_bytes)[6]
             if "last-modified" in response["headers"]:
-                last_modified_ts = time.mktime(time.strptime(response["headers"]["last-modified"], "%a, %d %b %Y %H:%M:%S GMT"))
+                last_modified_ts = dateRFC822toUnix(response["headers"]["last-modified"])
 
         if last_modified_ts and destination != "-":
             os.utime(destination_bytes, (last_modified_ts, last_modified_ts))
@@ -1665,10 +1665,7 @@ def cmd_sync_remote2local(args):
                             raise
                 else:
                     if response and 'last-modified' in response['headers']:
-                        last_modified_ts = time.mktime(time.strptime(
-                            response["headers"]["last-modified"],
-                            "%a, %d %b %Y %H:%M:%S GMT"
-                        ))
+                        last_modified_ts = dateRFC822toUnix(response["headers"]["last-modified"])
                     if last_modified_ts:
                         os.utime(dst_files_b, (last_modified_ts, last_modified_ts))
                         debug("set mtime to %s" % last_modified_ts)
@@ -3668,7 +3665,8 @@ if __name__ == '__main__':
         from S3.S3Uri import S3Uri
         from S3 import Utils
         from S3.BaseUtils import (formatDateTime, getPrettyFromXml,
-                                  encode_to_s3, decode_from_s3, s3path)
+                                  encode_to_s3, decode_from_s3, s3path,
+                                  dateRFC822toUnix)
         from S3.Crypto import hash_file_md5, sign_string_v2, sign_url_v2
         from S3.Utils import (formatSize, unicodise_safe, unicodise_s,
                               unicodise, deunicodise, replace_nonprintables)

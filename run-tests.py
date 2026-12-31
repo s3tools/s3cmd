@@ -917,4 +917,7 @@ test_s3cmd("Remove remaining buckets", ['rb', '--recursive', pbucket(2), pbucket
     must_find = [ "Bucket '%s/' removed" % pbucket(2),
               "Bucket '%s/' removed" % pbucket(3) ])
 
+## ====== Download timestamps are independent of the local timezone
+test("Download UTC timestamps", [sys.executable, "test-download-mtime.py"])
+
 # vim:et:ts=4:sts=4:ai
